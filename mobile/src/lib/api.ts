@@ -6,7 +6,13 @@ const apiUrl = configuredUrl
   ? `${configuredUrl.replace(/\/api$/i, '')}/api`
   : undefined;
 
-export const api = create({ baseURL: apiUrl });
+export const api = create({
+  baseURL: apiUrl,
+  headers: {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  },
+});
 
 api.interceptors.request.use(async (config) => {
   const token = await AsyncStorage.getItem('auth_token');
