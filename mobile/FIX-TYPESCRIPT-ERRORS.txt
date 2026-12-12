@@ -1,0 +1,16 @@
+FIX FOR VS CODE TYPESCRIPT ERRORS
+
+The React / React Native module errors mean the mobile dependencies have not been installed (or VS Code opened the wrong folder).
+
+In VS Code terminal, run:
+
+  cd mobile
+  npm install
+
+Then restart the TypeScript server:
+  Ctrl+Shift+P -> TypeScript: Restart TS Server
+
+Open the project folder that contains the mobile folder, and run Expo commands from inside mobile.
+
+A local declaration for React Native's require() image imports is included in types/require.d.ts.
+The backend folder was not modified for this fix.
