@@ -8,11 +8,13 @@ import { useState } from 'react'
 import { ActivityIndicator, Alert, Text, View, StatusBar } from 'react-native'
 
 export default function Login() {
+  // Store typed email and password values.
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
 
   const handleLogin = async () => {
+    // Do not send an empty login form.
     if (!email.trim() || !password) {
       Alert.alert('Missing information', 'Enter your email and password.')
       return
@@ -20,11 +22,14 @@ export default function Login() {
 
     setLoading(true)
     try {
+      // Send credentials to Laravel and receive a login token.
       const { data } = await api.post<{ token: string }>('/login', {
         email: email.trim(),
         password,
       })
+      // Save the token for future API requests.
       await AsyncStorage.setItem('auth_token', data.token)
+      // Move to the authenticated home tab.
       router.replace('/(authenticated)/(tabs)/home')
     } catch (error) {
       Alert.alert('Login failed', getApiErrorMessage(error, 'Unable to log in.'))
@@ -93,6 +98,7 @@ export default function Login() {
           autoCapitalize="none"
           keyboardType="email-address"
           placeholder="Mobile number, username or email"
+          className="mb-3 h-14 border border-gray-500 px-4 text-base text-white"
         />
 
         {/* Password Input */}
@@ -102,6 +108,7 @@ export default function Login() {
           onChangeText={setPassword}
           secureTextEntry={true}
           placeholder="Password"
+          className="mb-3 h-14 border border-gray-500 px-4 text-base text-white"
         />
 
         {/* Login Button */}

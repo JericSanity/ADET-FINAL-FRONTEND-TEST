@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Post extends Model
 {
+    // Only these fields may be set by mass assignment.
     protected $fillable = [
         'user_id',
         'title',
@@ -20,6 +21,7 @@ class Post extends Model
         'image',
     ];
 
+    // One post belongs to exactly one user.
     public function user()
     {
         return $this->belongsTo(User::class);

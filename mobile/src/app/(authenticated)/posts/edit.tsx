@@ -8,12 +8,16 @@ import {
   getPostImageUri,
   SelectedPostImage,
 } from '@/src/lib/api';
+import { showSuccessMessage } from '@/src/lib/feedback';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, Text, View } from 'react-native';
 
+const HOME_ROUTE = '/(authenticated)/(tabs)/home';
+
 export default function EditPost() {
+  // Read the post ID from the route URL.
   const { id } = useLocalSearchParams<{ id: string }>();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -22,8 +26,10 @@ export default function EditPost() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const loadPost = useCallback(async () => {
+    // Get the existing post and place its values into the edit form.
     setLoading(true);
     setLoadError(null);
     try {
@@ -46,6 +52,7 @@ export default function EditPost() {
   );
 
   const chooseImage = async () => {
+    // Choose a replacement image while keeping the old image as a fallback.
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
@@ -61,29 +68,31 @@ export default function EditPost() {
   };
 
   const updatePost = async () => {
+    // Prevent saving an incomplete post.
     if (!title.trim() || !description.trim()) {
-      Alert.alert('Check the form', 'Title and description are required.');
+      setFormError('Title and description are required.');
       return;
     }
 
+    setFormError(null);
     setSaving(true);
     const form = new FormData();
+    // Laravel receives this as a PUT request through method override.
     form.append('_method', 'PUT');
     form.append('title', title.trim());
     form.append('description', description.trim());
-    if (selectedImage) {
-      appendPostImage(form, selectedImage);
-    }
 
     try {
+      if (selectedImage) {
+        await appendPostImage(form, selectedImage);
+      }
       await api.post(`/post/${id}`, form, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      Alert.alert('Post updated', 'Your changes were saved.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
+      // Show success, then return home after the message is dismissed.
+      showSuccessMessage('Post updated successfully.', () => router.replace(HOME_ROUTE));
     } catch (error) {
-      Alert.alert('Unable to update post', getApiErrorMessage(error, 'Please try again.'));
+      setFormError(getApiErrorMessage(error, 'Unable to update post. Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -132,6 +141,7 @@ export default function EditPost() {
           {imageUri ? 'Change image' : 'Choose image'}
         </Text>
       </Pressable>
+      {formError ? <Text className="text-sm text-red-600">{formError}</Text> : null}
       {saving ? (
         <ActivityIndicator />
       ) : (

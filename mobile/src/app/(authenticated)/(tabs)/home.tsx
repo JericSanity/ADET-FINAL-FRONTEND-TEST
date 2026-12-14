@@ -25,10 +25,12 @@ const images = {
 };
 
 export default function HomeScreen() {
+  // Store backend posts and loading status.
   const [posts, setPosts] = useState<ApiPost[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadPosts = useCallback(async () => {
+    // Refresh the feed whenever this screen comes into view.
     setLoading(true);
     try {
       const { data } = await api.get<{ posts: ApiPost[] }>('/post');
@@ -47,6 +49,7 @@ export default function HomeScreen() {
   );
 
   const openPost = (post: ApiPost) => {
+    // Open the details screen while passing the chosen post ID.
     router.push({
       pathname: '/(authenticated)/posts/[id]',
       params: { id: String(post.id) },

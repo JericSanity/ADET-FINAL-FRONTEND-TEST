@@ -11,6 +11,7 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
+    // Factory support creates sample users; Sanctum support creates API tokens.
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
@@ -20,6 +21,7 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
+        // These fields may be filled when a user is created.
         'name',
         'email',
         'password',
@@ -31,6 +33,7 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $hidden = [
+        // Never include password or remember tokens in JSON responses.
         'password',
         'remember_token',
     ];
@@ -43,11 +46,14 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            // Convert the email verification date into a date object.
             'email_verified_at' => 'datetime',
+            // Automatically hash a password assigned to this model.
             'password' => 'hashed',
         ];
     }
 
+    // One user can write many posts.
     public function posts()
     {
         return $this->hasMany(Post::class);

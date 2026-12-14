@@ -1,10 +1,12 @@
 import { api, ApiPost, getApiErrorMessage, getPostImageUri } from '@/src/lib/api';
+import { showSuccessMessage } from '@/src/lib/feedback';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -14,13 +16,16 @@ import {
 const HOME_ROUTE = '/(authenticated)/(tabs)/home';
 
 export default function PostDetails() {
+  // Read the selected post ID and store detail/loading state.
   const { id } = useLocalSearchParams<{ id: string }>();
   const [post, setPost] = useState<ApiPost | null>(null);
   const [canManage, setCanManage] = useState(false);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadPost = useCallback(async () => {
+    // Request one post and whether the current user may edit or delete it.
     setLoading(true);
     try {
       const { data } = await api.get<{ post: ApiPost; can_manage: boolean }>(`/post/${id}`);
@@ -40,20 +45,29 @@ export default function PostDetails() {
   );
 
   const deletePost = async () => {
+    // Send a delete request and prevent duplicate actions while it runs.
+    setDeleteError(null);
     setDeleting(true);
     try {
       await api.delete(`/post/${id}`);
-      Alert.alert('Post deleted', 'The post was deleted successfully.', [
-        { text: 'OK', onPress: () => router.replace(HOME_ROUTE) },
-      ]);
+      showSuccessMessage('Post deleted successfully.', () => router.replace(HOME_ROUTE));
     } catch (error) {
-      Alert.alert('Unable to delete post', getApiErrorMessage(error, 'Please try again.'));
+      setDeleteError(getApiErrorMessage(error, 'Unable to delete post. Please try again.'));
     } finally {
       setDeleting(false);
     }
   };
 
   const confirmDelete = () => {
+    // Expo web does not reliably use React Native Alert.confirmation dialogs.
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined' && window.confirm('Delete this post? This action cannot be undone.')) {
+        void deletePost();
+      }
+      return;
+    }
+
+    // Native devices use the standard confirmation alert.
     Alert.alert('Delete post?', 'This action cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -98,6 +112,7 @@ export default function PostDetails() {
         {post.user?.name ? (
           <Text className="text-sm text-gray-500">Posted by {post.user.name}</Text>
         ) : null}
+        {deleteError ? <Text className="text-sm text-red-600">{deleteError}</Text> : null}
 
         {canManage ? (
           <View className="mt-4 flex-row gap-3">

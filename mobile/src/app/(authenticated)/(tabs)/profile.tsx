@@ -1,5 +1,7 @@
 
 import { router } from 'expo-router'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { api } from '@/src/lib/api'
 import React, { useState } from 'react'
 import {
   Alert,
@@ -35,6 +37,7 @@ const posts = [
 ]
 
 export default function Profile() {
+  // Keep profile text and modal visibility in local screen state.
   const [name, setName] = useState('LordJeric P. Bernales')
   const [bio, setBio] = useState('🌐 🎯 💗')
   const [showEditModal, setShowEditModal] = useState(false)
@@ -43,6 +46,7 @@ export default function Profile() {
   const [editBio, setEditBio] = useState(bio)
 
   const handleSaveProfile = () => {
+    // Copy values from the edit form into the displayed profile.
     setName(editName)
     setBio(editBio)
     setShowEditModal(false)
@@ -57,9 +61,18 @@ export default function Profile() {
     setShowLogoutModal(true)
   }
 
-  const confirmLogout = () => {
+  const confirmLogout = async () => {
     setShowLogoutModal(false)
-    router.replace('/login')
+    try {
+      // Tell Laravel to revoke the current API token.
+      await api.post('/logout')
+    } catch {
+      // Continue with a local logout even if the server is unavailable.
+    } finally {
+      // Remove the token and return to the login screen.
+      await AsyncStorage.removeItem('auth_token')
+      router.replace('/login')
+    }
   }
 
   return (

@@ -6,25 +6,32 @@ import {
   getApiErrorMessage,
   SelectedPostImage,
 } from '@/src/lib/api';
+import { showSuccessMessage } from '@/src/lib/feedback';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, Text, View } from 'react-native';
 
+const HOME_ROUTE = '/(authenticated)/(tabs)/home';
+
 export default function CreatePost() {
+  // Track all fields and saving status for this form.
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [image, setImage] = useState<SelectedPostImage | null>(null);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const chooseImage = async () => {
     try {
+      // Open the phone's image library and let the user select one image.
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: true,
         quality: 0.8,
       });
       if (!result.canceled) {
+        // Keep the selected image details for upload.
         setImage(result.assets[0]);
       }
     } catch (error) {
@@ -33,26 +40,30 @@ export default function CreatePost() {
   };
 
   const createPost = async () => {
+    // Title and description are required.
     if (!title.trim() || !description.trim()) {
-      Alert.alert('Check the form', 'Title and description are required.');
+      setFormError('Title and description are required.');
       return;
     }
 
+    setFormError(null);
     setSaving(true);
     const form = new FormData();
+    // Add text fields and optional image to a multipart request.
     form.append('title', title.trim());
     form.append('description', description.trim());
-    if (image) {
-      appendPostImage(form, image);
-    }
 
     try {
+      if (image) {
+        await appendPostImage(form, image);
+      }
+      // Upload the post to Laravel and return to the previous screen.
       await api.post('/post', form, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      router.back();
+      showSuccessMessage('Post created successfully.', () => router.replace(HOME_ROUTE));
     } catch (error) {
-      Alert.alert('Unable to create post', getApiErrorMessage(error, 'Please try again.'));
+      setFormError(getApiErrorMessage(error, 'Unable to create post. Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -78,6 +89,7 @@ export default function CreatePost() {
           {image ? 'Change image' : 'Choose image (optional)'}
         </Text>
       </Pressable>
+      {formError ? <Text className="text-sm text-red-600">{formError}</Text> : null}
       {saving ? <ActivityIndicator /> : <Button label="Create post" onPress={createPost} />}
     </View>
   );
